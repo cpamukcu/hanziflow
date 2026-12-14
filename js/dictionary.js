@@ -69,7 +69,7 @@
     const scr = $("#scr-dict");
     if (!$("#dict-q")) {
       scr.innerHTML = `<h2 class="sec">Dictionary</h2>
-        <input type="text" enterkeyhint="search" id="dict-q" aria-label="Search the dictionary" placeholder="Search 汉字, pinyin or English, or paste a sentence…" autocomplete="off" spellcheck="false">
+        <input type="text" enterkeyhint="search" id="dict-q" data-hw aria-label="Search the dictionary" placeholder="Search 汉字, pinyin or English, or paste a sentence…" autocomplete="off" spellcheck="false">
         <div id="dict-results" style="margin-top:10px"></div>`;
       $("#dict-q").addEventListener("input", (e) => {
         query = e.target.value;

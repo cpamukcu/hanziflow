@@ -415,7 +415,7 @@ function bindAddHeader(deckId,keep){
 function leaveAdd(deckId){if(deckId&&S.decks.some(d=>d.id===deckId))openWeek(deckId);else go("home")}
 function startPaste(deckId,initial){
   $("#add-flow").innerHTML=`<div class="card">${addHeader(deckId,"list")}
-      <textarea id="paste-box" class="zh" aria-label="Word list" placeholder="Paste in any format:&#10;苹果&#10;shui guo&#10;1. 环境&#10;保护，经济；牛奶&#10;图书馆  túshūguǎn  library&#10;圖書館">${esc(initial||"")}</textarea>
+      <textarea id="paste-box" class="zh" data-hw aria-label="Word list" placeholder="Paste in any format:&#10;苹果&#10;shui guo&#10;1. 环境&#10;保护，经济；牛奶&#10;图书馆  túshūguǎn  library&#10;圖書館">${esc(initial||"")}</textarea>
       <div class="detected" id="paste-count" aria-live="polite"></div>
       <div id="pinyin-picks"></div>
       <button class="btn" id="btn-lookup">Auto-fill →</button>
@@ -458,7 +458,7 @@ function startPaste(deckId,initial){
 }
 function startFreeText(deckId,initial){
   $("#add-flow").innerHTML=`<div class="card">${addHeader(deckId,"text")}
-      <textarea id="text-box" class="zh" aria-label="Chinese text" placeholder="Paste a sentence or a paragraph:&#10;我今天去图书馆看书，因为明天要考试。">${esc(initial||"")}</textarea>
+      <textarea id="text-box" class="zh" data-hw aria-label="Chinese text" placeholder="Paste a sentence or a paragraph:&#10;我今天去图书馆看书，因为明天要考试。">${esc(initial||"")}</textarea>
       <div style="height:10px"></div>
       <button class="btn" id="btn-find">Find words</button>
       <div id="cands"></div>
@@ -599,7 +599,7 @@ function cardForm(c,deckId){
   const shell=isNew?addHeader(deckId,"manual"):`<h2 style="margin-top:0">Edit card</h2>`;
   $("#add-flow").innerHTML=`
     <div class="card">${shell}
-      <label class="lbl" for="cf-w">Chinese word or pinyin</label><input type="text" id="cf-w" class="zh" autocomplete="off" value="${esc(c.w)}">
+      <label class="lbl" for="cf-w">Chinese word or pinyin</label><input type="text" id="cf-w" class="zh" data-hw autocomplete="off" value="${esc(c.w)}">
       <div class="suggest" id="cf-suggest"></div>
       <div class="detected" id="cf-status" aria-live="polite">${isNew?"Type or paste a word — the rest fills in by itself.":""}</div>
       <label class="lbl" for="cf-p">Pinyin (tone marks)</label><input type="text" id="cf-p" value="${esc(c.p)}">
