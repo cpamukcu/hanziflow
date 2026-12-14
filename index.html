@@ -70,13 +70,16 @@
   </section>
 
   <section class="screen" id="scr-weeks">
-    <div class="row between" style="margin-top:8px">
-      <h2 class="sec" style="margin:0">Decks</h2>
-      <div class="row">
-        <button class="btn small ghost" data-go="browse">All cards</button>
-        <button class="btn small ghost" id="btn-hsk-deck">+ HSK deck</button>
-        <button class="btn small" id="btn-new-week">+ New Week</button>
-      </div>
+    <div class="page-head">
+      <h2 class="sec">Decks</h2>
+      <button class="btn small ghost toggle-pill" id="btn-shuffle" aria-pressed="false" title="Study cards in random order">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4h4v4M4 20 20 4M20 16v4h-4M15 15l5 5M4 4l5 5"/></svg>
+        <span>Shuffle</span></button>
+    </div>
+    <div class="page-actions">
+      <button class="btn small ghost" data-go="browse">All cards</button>
+      <button class="btn small ghost" id="btn-hsk-deck">+ HSK deck</button>
+      <button class="btn small" id="btn-new-week">+ New Week</button>
     </div>
     <div id="week-list" class="deck-grid"></div>
   </section>
@@ -133,6 +136,8 @@
         <label class="switch"><input type="checkbox" id="set-dark" aria-label="Dark mode"><span class="sl"></span></label></div>
       <div class="row between" style="margin-top:14px"><b>New cards per session</b>
         <input type="number" id="set-newcap" aria-label="New cards per session" min="0" max="100" style="width:80px;text-align:center"></div>
+      <div class="row between" style="margin-top:14px"><div><b>Shuffle study cards</b><div class="muted">Mix due and new cards in random order</div></div>
+        <label class="switch"><input type="checkbox" id="set-shuffle" aria-label="Shuffle study cards"><span class="sl"></span></label></div>
     </div>
     <div class="card" id="sync-card"></div>
     <div class="card" id="ai-card"></div>
@@ -164,5 +169,6 @@
 <script defer src="js/lesson-core.js?v=2.0.0" onerror="window.HF_MISSING_DEPS.push('lesson engine')"></script>
 <script defer src="js/lessons.js?v=2.0.0" onerror="window.HF_MISSING_DEPS.push('lessons')"></script>
 <script defer src="js/dictionary.js?v=2.0.0" onerror="window.HF_MISSING_DEPS.push('dictionary')"></script>
+<script defer src="js/handwriting.js?v=2.0.0" onerror="window.HF_MISSING_DEPS.push('handwriting')"></script>
 </body>
 </html>

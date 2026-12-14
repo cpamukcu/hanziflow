@@ -7,7 +7,7 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 
 const defaultState=()=>({
   version:SCHEMA,decks:[],cards:[],lessons:[],
-  settings:{target:20,newCap:15,theme:"light"},
+  settings:{target:20,newCap:15,theme:"light",shuffle:false},
   streak:{count:0,last:null},
   reviews:{}
 });
@@ -189,7 +189,17 @@ function recordReview(ok){
 }
 function studyQueue(deckId){
   const pool=deckId?S.cards.filter(c=>c.deckId===deckId):S.cards;
-  return window.HFSRS.buildQueue(pool,S.settings.newCap);
+  const q=window.HFSRS.buildQueue(pool,S.settings.newCap);
+  return S.settings.shuffle?shuffle(q):q;
+}
+function setShuffle(on){
+  S.settings.shuffle=!!on;save();syncShuffleUI();
+  toast(on?"Shuffle on: cards come in random order":"Shuffle off: due cards first");
+}
+function syncShuffleUI(){
+  const on=!!S.settings.shuffle,b=$("#btn-shuffle"),c=$("#set-shuffle");
+  if(b){b.setAttribute("aria-pressed",String(on));b.classList.toggle("on",on)}
+  if(c)c.checked=on;
 }
 
 /* ============ router ============ */
@@ -308,7 +318,9 @@ function renderWeeks(){
   const list=$("#week-list");
   list.innerHTML=S.decks.map(weekItemHTML).join("")||`<div class="empty"><div class="big zh">卡</div>No decks yet.<br>Tap “+ New Week” to start.</div>`;
   bindWeekItems(list);
+  syncShuffleUI();
 }
+$("#btn-shuffle").onclick=()=>setShuffle(!S.settings.shuffle);
 $("#btn-hsk-deck").onclick=()=>{if(window.openHskPicker)window.openHskPicker()};
 $("#btn-new-week").onclick=()=>{
   const d={id:uid(),name:"Week "+(S.decks.length+1),created:todayStr()};
@@ -388,22 +400,23 @@ function addHeader(deckId,mode){
   return`<div class="row between wrap"><h2 style="margin:0">Add words</h2>
       <select id="add-deck" aria-label="Deck" style="width:auto;max-width:55%">${opts}</select></div>
     <div class="seg" role="tablist">
-      ${[["list","Word list"],["text","Free text"],["manual","Manual"]].map(([k,l])=>`<button role="tab" aria-selected="${k===mode}" class="${k===mode?"on":""}" data-mode="${k}">${l}</button>`).join("")}
+      ${[["list","Word list"],["hand","Write"],["text","Free text"],["manual","Manual"]].map(([k,l])=>`<button role="tab" aria-selected="${k===mode}" class="${k===mode?"on":""}" data-mode="${k}">${l}</button>`).join("")}
     </div>`;
 }
 function bindAddHeader(deckId,keep){
   const deck=()=>$("#add-deck").value;
   $("#add-flow").querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{
     if(b.dataset.mode==="list")startPaste(deck(),keep&&keep());
+    else if(b.dataset.mode==="hand")startPaste(deck(),keep&&keep(),true);
     else if(b.dataset.mode==="text")startFreeText(deck(),keep&&keep());
     else cardForm(null,deck());
   });
   return deck;
 }
 function leaveAdd(deckId){if(deckId&&S.decks.some(d=>d.id===deckId))openWeek(deckId);else go("home")}
-function startPaste(deckId,initial){
-  $("#add-flow").innerHTML=`<div class="card">${addHeader(deckId,"list")}
-      <textarea id="paste-box" class="zh" aria-label="Word list" placeholder="Paste in any format:&#10;苹果&#10;shui guo&#10;1. 环境&#10;保护，经济；牛奶&#10;图书馆  túshūguǎn  library&#10;圖書館">${esc(initial||"")}</textarea>
+function startPaste(deckId,initial,hand){
+  $("#add-flow").innerHTML=`<div class="card">${addHeader(deckId,hand?"hand":"list")}
+      <textarea id="paste-box" class="zh" data-hw aria-label="Word list" placeholder="Paste in any format:&#10;苹果&#10;shui guo&#10;1. 环境&#10;保护，经济；牛奶&#10;图书馆  túshūguǎn  library&#10;圖書館">${esc(initial||"")}</textarea>
       <div class="detected" id="paste-count" aria-live="polite"></div>
       <div id="pinyin-picks"></div>
       <button class="btn" id="btn-lookup">Auto-fill →</button>
@@ -413,6 +426,7 @@ function startPaste(deckId,initial){
   go("add");
   const deck=bindAddHeader(deckId,()=>$("#paste-box").value);
   const box=$("#paste-box");
+  if(hand&&window.HFHandwrite)HFHandwrite.open(box);
   const words=()=>HF.normalizeList(box.value);
   const count=()=>{const n=words().length;$("#paste-count").innerHTML=n?`<b>${n}</b> word${n===1?"":"s"} detected`:"Pinyin, meaning, HSK level and an example fill in automatically."};
   let queries=[];
@@ -446,7 +460,7 @@ function startPaste(deckId,initial){
 }
 function startFreeText(deckId,initial){
   $("#add-flow").innerHTML=`<div class="card">${addHeader(deckId,"text")}
-      <textarea id="text-box" class="zh" aria-label="Chinese text" placeholder="Paste a sentence or a paragraph:&#10;我今天去图书馆看书，因为明天要考试。">${esc(initial||"")}</textarea>
+      <textarea id="text-box" class="zh" data-hw aria-label="Chinese text" placeholder="Paste a sentence or a paragraph:&#10;我今天去图书馆看书，因为明天要考试。">${esc(initial||"")}</textarea>
       <div style="height:10px"></div>
       <button class="btn" id="btn-find">Find words</button>
       <div id="cands"></div>
@@ -587,7 +601,7 @@ function cardForm(c,deckId){
   const shell=isNew?addHeader(deckId,"manual"):`<h2 style="margin-top:0">Edit card</h2>`;
   $("#add-flow").innerHTML=`
     <div class="card">${shell}
-      <label class="lbl" for="cf-w">Chinese word or pinyin</label><input type="text" id="cf-w" class="zh" autocomplete="off" value="${esc(c.w)}">
+      <label class="lbl" for="cf-w">Chinese word or pinyin</label><input type="text" id="cf-w" class="zh" data-hw autocomplete="off" value="${esc(c.w)}">
       <div class="suggest" id="cf-suggest"></div>
       <div class="detected" id="cf-status" aria-live="polite">${isNew?"Type or paste a word — the rest fills in by itself.":""}</div>
       <label class="lbl" for="cf-p">Pinyin (tone marks)</label><input type="text" id="cf-p" value="${esc(c.p)}">
@@ -958,6 +972,7 @@ function renderSettings(){
   $("#set-target").value=S.settings.target;
   $("#set-newcap").value=S.settings.newCap;
   $("#set-dark").checked=S.settings.theme==="dark";
+  syncShuffleUI();
   const D=window.HF_DATA||{},X=window.HF_DATA_EXTRA;
   const core=D.entries?Object.keys(D.entries).length:0;
   const total=X?(core+Object.keys(X.entries).length).toLocaleString():"about 119,000";
@@ -972,6 +987,7 @@ function renderSettings(){
 }
 $("#set-target").onchange=e=>{S.settings.target=Math.max(1,+e.target.value||20);save();toast("Daily target saved")};
 $("#set-newcap").onchange=e=>{S.settings.newCap=Math.max(0,+e.target.value||0);save();toast("New-card cap saved")};
+$("#set-shuffle").onchange=e=>setShuffle(e.target.checked);
 $("#set-dark").onchange=e=>{setTheme(e.target.checked?"dark":"light")};
 $("#btn-export").onclick=()=>{
   const {ai,aiU,...backup}=S; // the AI key travels by sync only, never in a backup file
