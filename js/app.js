@@ -7,7 +7,7 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 
 const defaultState=()=>({
   version:SCHEMA,decks:[],cards:[],lessons:[],
-  settings:{target:20,newCap:15,theme:"light"},
+  settings:{target:20,newCap:15,theme:"light",shuffle:false},
   streak:{count:0,last:null},
   reviews:{}
 });
@@ -189,7 +189,17 @@ function recordReview(ok){
 }
 function studyQueue(deckId){
   const pool=deckId?S.cards.filter(c=>c.deckId===deckId):S.cards;
-  return window.HFSRS.buildQueue(pool,S.settings.newCap);
+  const q=window.HFSRS.buildQueue(pool,S.settings.newCap);
+  return S.settings.shuffle?shuffle(q):q;
+}
+function setShuffle(on){
+  S.settings.shuffle=!!on;save();syncShuffleUI();
+  toast(on?"Shuffle on: cards come in random order":"Shuffle off: due cards first");
+}
+function syncShuffleUI(){
+  const on=!!S.settings.shuffle,b=$("#btn-shuffle"),c=$("#set-shuffle");
+  if(b){b.setAttribute("aria-pressed",String(on));b.classList.toggle("on",on)}
+  if(c)c.checked=on;
 }
 
 /* ============ router ============ */
@@ -308,7 +318,9 @@ function renderWeeks(){
   const list=$("#week-list");
   list.innerHTML=S.decks.map(weekItemHTML).join("")||`<div class="empty"><div class="big zh">卡</div>No decks yet.<br>Tap “+ New Week” to start.</div>`;
   bindWeekItems(list);
+  syncShuffleUI();
 }
+$("#btn-shuffle").onclick=()=>setShuffle(!S.settings.shuffle);
 $("#btn-hsk-deck").onclick=()=>{if(window.openHskPicker)window.openHskPicker()};
 $("#btn-new-week").onclick=()=>{
   const d={id:uid(),name:"Week "+(S.decks.length+1),created:todayStr()};
@@ -958,6 +970,7 @@ function renderSettings(){
   $("#set-target").value=S.settings.target;
   $("#set-newcap").value=S.settings.newCap;
   $("#set-dark").checked=S.settings.theme==="dark";
+  syncShuffleUI();
   const D=window.HF_DATA||{},X=window.HF_DATA_EXTRA;
   const core=D.entries?Object.keys(D.entries).length:0;
   const total=X?(core+Object.keys(X.entries).length).toLocaleString():"about 119,000";
@@ -972,6 +985,7 @@ function renderSettings(){
 }
 $("#set-target").onchange=e=>{S.settings.target=Math.max(1,+e.target.value||20);save();toast("Daily target saved")};
 $("#set-newcap").onchange=e=>{S.settings.newCap=Math.max(0,+e.target.value||0);save();toast("New-card cap saved")};
+$("#set-shuffle").onchange=e=>setShuffle(e.target.checked);
 $("#set-dark").onchange=e=>{setTheme(e.target.checked?"dark":"light")};
 $("#btn-export").onclick=()=>{
   const {ai,aiU,...backup}=S; // the AI key travels by sync only, never in a backup file
