@@ -400,21 +400,22 @@ function addHeader(deckId,mode){
   return`<div class="row between wrap"><h2 style="margin:0">Add words</h2>
       <select id="add-deck" aria-label="Deck" style="width:auto;max-width:55%">${opts}</select></div>
     <div class="seg" role="tablist">
-      ${[["list","Word list"],["text","Free text"],["manual","Manual"]].map(([k,l])=>`<button role="tab" aria-selected="${k===mode}" class="${k===mode?"on":""}" data-mode="${k}">${l}</button>`).join("")}
+      ${[["list","Word list"],["hand","Write"],["text","Free text"],["manual","Manual"]].map(([k,l])=>`<button role="tab" aria-selected="${k===mode}" class="${k===mode?"on":""}" data-mode="${k}">${l}</button>`).join("")}
     </div>`;
 }
 function bindAddHeader(deckId,keep){
   const deck=()=>$("#add-deck").value;
   $("#add-flow").querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{
     if(b.dataset.mode==="list")startPaste(deck(),keep&&keep());
+    else if(b.dataset.mode==="hand")startPaste(deck(),keep&&keep(),true);
     else if(b.dataset.mode==="text")startFreeText(deck(),keep&&keep());
     else cardForm(null,deck());
   });
   return deck;
 }
 function leaveAdd(deckId){if(deckId&&S.decks.some(d=>d.id===deckId))openWeek(deckId);else go("home")}
-function startPaste(deckId,initial){
-  $("#add-flow").innerHTML=`<div class="card">${addHeader(deckId,"list")}
+function startPaste(deckId,initial,hand){
+  $("#add-flow").innerHTML=`<div class="card">${addHeader(deckId,hand?"hand":"list")}
       <textarea id="paste-box" class="zh" data-hw aria-label="Word list" placeholder="Paste in any format:&#10;苹果&#10;shui guo&#10;1. 环境&#10;保护，经济；牛奶&#10;图书馆  túshūguǎn  library&#10;圖書館">${esc(initial||"")}</textarea>
       <div class="detected" id="paste-count" aria-live="polite"></div>
       <div id="pinyin-picks"></div>
@@ -425,6 +426,7 @@ function startPaste(deckId,initial){
   go("add");
   const deck=bindAddHeader(deckId,()=>$("#paste-box").value);
   const box=$("#paste-box");
+  if(hand&&window.HFHandwrite)HFHandwrite.open(box);
   const words=()=>HF.normalizeList(box.value);
   const count=()=>{const n=words().length;$("#paste-count").innerHTML=n?`<b>${n}</b> word${n===1?"":"s"} detected`:"Pinyin, meaning, HSK level and an example fill in automatically."};
   let queries=[];

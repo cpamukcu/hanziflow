@@ -197,5 +197,12 @@
     }).observe(document.body, { childList: true, subtree: true });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
-  window.HFHandwrite = { attach };
+  // Attach (if needed) and open the pad for a field straight away.
+  function openFor(field) {
+    attach(field);
+    if (open && open.field === field) return;
+    const bar = field.nextElementSibling;
+    if (bar && bar.classList.contains("hw-bar")) openPad(field, bar, bar.firstElementChild);
+  }
+  window.HFHandwrite = { attach, open: openFor };
 })();
